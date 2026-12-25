@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VanGuard — Antivol GPS pour utilitaires · Paris</title>
+<meta name="description" content="Antivol GPS des camions, utilitaires et voitures : boîtier caché câblé au véhicule, appel vocal en moins de 30 secondes, poursuite seconde par seconde dans Telegram.">
+<link rel="canonical" href="https://vanguard-paris.fr/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://vanguard-paris.fr/">
+<meta property="og:title" content="VanGuard — Antivol GPS pour utilitaires · Paris">
+<meta property="og:description" content="Boîtier caché câblé au véhicule, appel vocal en moins de 30 secondes, poursuite seconde par seconde dans Telegram.">
+<meta property="og:image" content="https://vanguard-paris.fr/media/app-icon.png">
+<meta name="theme-color" content="#FAF9F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/media/app-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script>
+// Apply saved theme/language before first paint to avoid a flash.
+// First visit without a saved choice follows the OS color scheme — a dark-
+// mode user must not get blasted with a light page.
+(function () {
+  var t = null;
+  try { t = localStorage.getItem("vg-theme"); } catch (e) {}
+  if (t !== "dark" && t !== "light") {
+    t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  document.documentElement.dataset.theme = t;
+  // The two <meta name="theme-color"> tags key on the OS scheme; once a
+  // theme is resolved (saved or derived) the browser chrome must follow IT,
+  // not the OS — main.js re-syncs on every manual toggle the same way.
+  var color = t === "dark" ? "#141413" : "#FAF9F5";
+  document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+    m.setAttribute("content", color);
+  });
+  // A saved choice wins; otherwise use the browser's ordered preferences.
+  // Regional variants share a translation. Chinese uses Simplified Chinese.
+  var supported = ["fr", "en", "ro", "zh"];
+  function supportedLanguage(locale) {
+    if (typeof locale !== "string") return null;
+    var base = locale.toLowerCase().split(/[-_]/)[0];
+    return supported.indexOf(base) !== -1 ? base : null;
+  }
+  var language = null;
+  try { language = supportedLanguage(localStorage.getItem("vg-lang")); } catch (e) {}
+  var preferences = navigator.languages && navigator.languages.length
+    ? navigator.languages : [navigator.language];
+  for (var i = 0; !language && i < preferences.length; i++) {
+    language = supportedLanguage(preferences[i]);
+  }
+  window.VG_INITIAL_LANG = language || "fr";
+  document.documentElement.lang = language === "zh" ? "zh-Hans" : window.VG_INITIAL_LANG;
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.documentElement.dataset.motion = "reduced";
+  }
+})();
+</script>
+<script src="/i18n.js" defer></script>
+<script src="/main.js" defer></script>
+</head>
+<body>
+
+<!-- Launch offer: remove this banner when the owner ends recruitment. -->
+<aside class="launch-banner" aria-label="Offre de lancement" data-i18n-aria-label="promo.label">
+  <div class="launch-inner">
+    <a class="launch-message" href="https://t.me/xxd_ars" target="_blank" rel="noopener">
+      <span class="sr-only" data-i18n="promo.message">Offre de lancement : payez seulement le matériel, remboursable avec reprise du boîtier. Installation offerte, service offert jusqu'au 31 décembre 2026.</span>
+      <span class="launch-window" aria-hidden="true">
+        <span class="launch-track">
+          <span class="launch-copy" data-i18n="promo.message">Offre de lancement : payez seulement le matériel, remboursable avec reprise du boîtier. Installation offerte, service offert jusqu'au 31 décembre 2026.</span>
+          <span class="launch-copy" data-i18n="promo.message">Offre de lancement : payez seulement le matériel, remboursable avec reprise du boîtier. Installation offerte, service offert jusqu'au 31 décembre 2026.</span>
+        </span>
+      </span>
+    </a>
+    <a class="launch-contact" href="https://t.me/xxd_ars" target="_blank" rel="noopener" data-i18n="promo.cta">Contactez-nous</a>
+    <button type="button" class="launch-pause" id="launchPause" aria-pressed="false" aria-label="Mettre le défilement en pause" data-i18n-aria-label="promo.pause">
+      <svg class="launch-icon-pause" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5v10M13 5v10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+      <svg class="launch-icon-play" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 9 6-9 6Z" fill="currentColor"></path></svg>
+    </button>
+  </div>
+</aside>
+
+<!-- French copy below is inline on purpose, so crawlers and no-JS visitors see
+     real content. The same strings live in i18n.js for all four languages —
+     edit a string here, edit it there too. -->
+
+<!-- ══════════ NAV ══════════ -->
+<nav class="site-nav" aria-label="Navigation principale" data-i18n-aria-label="mainNavLabel">
+  <div class="nav-inner">
+    <button type="button" class="brand" data-goto="home">
+      <svg width="25" height="25" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 2.4 19.6 5.4 V10.8 C19.6 15.7 16.4 19 12 21.6 C7.6 19 4.4 15.7 4.4 10.8 V5.4 Z" class="logo-shield"></path>
+        <circle cx="12" cy="11" r="2.6" class="logo-dot"></circle>
+      </svg>
+      <span class="brand-name">VanGuard</span>
+    </button>
+    <div class="nav-tabs" role="tablist">
+      <button type="button" class="nav-tab active" data-goto="home" data-i18n="nav.0">Accueil</button>
+      <button type="button" class="nav-tab" data-goto="how" data-i18n="nav.1">Fonctionnement</button>
+      <button type="button" class="nav-tab" data-goto="app" data-i18n="nav.2">L'app</button>
+      <a class="nav-tab" href="#pricing" data-goto="pricing" data-i18n="pricing.nav">Tarifs</a>
+      <button type="button" class="nav-tab" data-goto="faq" data-i18n="nav.3">FAQ</button>
+      <button type="button" class="nav-tab" data-goto="contact" data-i18n="nav.4">Contact</button>
+    </div>
+    <div class="nav-right">
+      <div class="lang-pills" role="group" aria-label="Langue" data-i18n-aria-label="languageLabel">
+        <button type="button" class="lang-pill active" data-lang="fr" lang="fr" aria-label="Français" aria-pressed="true">FR</button>
+        <button type="button" class="lang-pill" data-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+        <button type="button" class="lang-pill" data-lang="ro" lang="ro" aria-label="Română" aria-pressed="false">RO</button>
+        <button type="button" class="lang-pill" data-lang="zh" lang="zh-Hans" aria-label="简体中文" aria-pressed="false">简中</button>
+      </div>
+      <button type="button" class="theme-toggle" id="themeToggle" aria-label="Changer le thème" data-i18n-aria-label="themeLabel">
+        <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8"></circle><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
+        <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path></svg>
+      </button>
+      <a class="btn-nav" href="https://t.me/vanguard_xin_bot/vanguard" target="_blank" rel="noopener"><span data-i18n="ctaNav">Ouvrir Telegram</span><span class="arrow">↗</span></a>
+    </div>
+    <button type="button" class="nav-burger" id="navBurger" aria-expanded="false" aria-controls="navMenu" aria-label="Menu">
+      <span class="burger-line"></span>
+      <span class="burger-line"></span>
+      <span class="burger-line"></span>
+    </button>
+  </div>
+  <!-- mobile slide-down menu (hidden on desktop) -->
+  <div class="nav-menu" id="navMenu">
+    <div class="nav-menu-links">
+      <button type="button" class="nav-menu-link active" data-goto="home" data-i18n="nav.0">Accueil</button>
+      <button type="button" class="nav-menu-link" data-goto="how" data-i18n="nav.1">Fonctionnement</button>
+      <button type="button" class="nav-menu-link" data-goto="app" data-i18n="nav.2">L'app</button>
+      <a class="nav-menu-link" href="#pricing" data-goto="pricing" data-i18n="pricing.nav">Tarifs</a>
+      <button type="button" class="nav-menu-link" data-goto="faq" data-i18n="nav.3">FAQ</button>
+      <button type="button" class="nav-menu-link" data-goto="contact" data-i18n="nav.4">Contact</button>
+    </div>
+    <div class="nav-menu-foot">
+      <div class="lang-pills" role="group" aria-label="Langue" data-i18n-aria-label="languageLabel">
+        <button type="button" class="lang-pill active" data-lang="fr" lang="fr" aria-label="Français" aria-pressed="true">FR</button>
+        <button type="button" class="lang-pill" data-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+        <button type="button" class="lang-pill" data-lang="ro" lang="ro" aria-label="Română" aria-pressed="false">RO</button>
+        <button type="button" class="lang-pill" data-lang="zh" lang="zh-Hans" aria-label="简体中文" aria-pressed="false">简中</button>
+      </div>
+      <a class="btn-primary nav-menu-cta" href="https://t.me/vanguard_xin_bot/vanguard" target="_blank" rel="noopener"><span data-i18n="ctaNav">Ouvrir Telegram</span><span>↗</span></a>
+    </div>
+  </div>
+</nav>
+
+<!-- ══════════ VIEW: HOME ══════════ -->
+<main data-view="home" class="active">
+
+  <!-- hero -->
+  <section class="hero">
+    <div>
+      <div class="hero-eyebrow"><span class="dot-live"></span><span data-i18n="heroEyebrowAlt">Paris &amp; Île-de-France · Pose en 1 h</span></div>
+      <h1 class="hero-title">
+        <span class="t1" data-i18n="heroAlt.direct.t1">L'antivol GPS</span>
+        <span class="t2" data-i18n="heroAlt.direct.t2">de tous vos véhicules.</span>
+      </h1>
+      <p class="hero-sub" data-i18n="heroSub">VanGuard est l'antivol GPS des camions, utilitaires et voitures : boîtier caché câblé au véhicule, appel vocal en moins de 30 secondes, poursuite seconde par seconde dans Telegram.</p>
+      <div class="hero-ctas">
+        <a class="btn-primary" href="https://t.me/vanguard_xin_bot/vanguard" target="_blank" rel="noopener"><span data-i18n="ctaPrimary">Ouvrir dans Telegram</span><span>↗</span></a>
+        <a class="link-arrow" href="#pricing" data-goto="pricing"><span data-i18n="pricing.seePlans">Voir les tarifs</span></a>
+      </div>
+      <div class="hero-chips">
+        <span class="chip"><span class="chip-dot"></span><span data-i18n="chips.0">Pose cachée, câblée</span></span>
+        <span class="chip"><span class="chip-dot"></span><span data-i18n="chips.1">Alerte vocale &lt; 30 s</span></span>
+        <span class="chip"><span class="chip-dot"></span><span data-i18n="chips.2">App en FR · RO · EN</span></span>
+      </div>
+    </div>
+
+    <!-- live pursuit demo on a real map -->
+    <div class="hero-demo">
+      <div class="map-card" id="mapCard" data-phase="0">
+        <div class="map-head">
+          <span class="map-status-dot"></span>
+          <span class="map-status-text" id="mapStatus">EN ROUTE</span>
+          <span class="map-time" id="mapTime">22:36</span>
+        </div>
+        <div class="map-body">
+          <!-- real OSM tiles: 4×3 @ z14, central-east Paris -->
+          <div class="map-tiles"><img src="https://basemaps.cartocdn.com/rastertiles/light_all/14/8298/5634.png?key=cb1_3quy_1_4d1ed0742ea0971846502e6f" alt=""><img src="https://basemaps.cartocdn.com/rastertiles/light_all/14/8299/5634.png?key=cb1_3quy_1_4d1ed0742ea0971846502e6f" alt=""><img src="https://basemaps.cartocdn.com/rastertiles/light_all/14/8300/5634.png?key=cb1_3quy_1_4d1ed0742ea0971846502e6f" alt=""><img src="https://basemaps.cartocdn.com/rastertiles/light_all/14/8301/5634.png?key=cb1_3quy_1_4d1ed0742ea0971846502e6f" alt=""><img src="https://basemaps.cartocdn.com/rastertiles/light_all/14/8298/5635.png?key=cb1_3quy_1_4d1ed0742ea0971846502e6f" alt=""><img src="https://basemaps.cartocdn.com/rastertiles/light_all/14/8299/5635.png?key=cb1_3quy_1_4d1ed0742ea0971846502e6f" alt=""><img src="https://basemaps.cartocdn.com/rastertiles/light_all/14/8300/5635.png?key=cb1_3quy_1_4d1ed0742ea0971846502e6f" alt=""><img src="https://basemaps.cartocdn.com/rastertiles/light_all/14/8301/5635.png?key=cb1_3quy_1_4d1ed0742ea0971846502e6f" alt=""><img src="https://basemaps.cartocdn.com/rastertiles/light_all/14/8298/5636.png?key=cb1_3quy_1_4d1ed0742ea0971846502e6f" alt=""><img src="https://basemaps.cartocdn.com/rastertiles/light_all/14/8299/5636.png?key=cb1_3quy_1_4d1ed0742ea0971846502e6f" alt=""><img src="https://basemaps.cartocdn.com/rastertiles/light_all/14/8300/5636.png?key=cb1_3quy_1_4d1ed0742ea0971846502e6f" alt=""><img src="https://basemaps.cartocdn.com/rastertiles/light_all/14/8301/5636.png?key=cb1_3quy_1_4d1ed0742ea0971846502e6f" alt=""></div>
+          <svg class="map-overlay" viewBox="0 0 1024 768" preserveAspectRatio="none" aria-hidden="true">
+            <g class="map-zone">
+              <circle cx="250" cy="230" r="78" fill="rgba(73,184,165,.08)" stroke="rgba(73,184,165,.65)" stroke-width="1.6" stroke-dasharray="6 7"></circle>
+              <circle cx="250" cy="230" r="7" fill="#2FA893"></circle>
+              <circle cx="250" cy="230" r="7" class="map-zone-pulse" fill="none" stroke="#2FA893" stroke-width="1.5"></circle>
+            </g>
+            <defs>
+              <mask id="vgTrailMask">
+                <path id="mapRoute" d="M250 230 L262 234 L272 233 L297 278 L310 299 L335 318 L343 344 L348 364 L361 384 L373 407 L385 428 L391 450 L396 462 L404 470 L414 478 L425 481 L444 498 L462 514 L490 542 L519 571" pathLength="100" stroke="#FFFFFF" stroke-width="14" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="100"></path>
+              </mask>
+            </defs>
+            <g class="map-route-wrap" mask="url(#vgTrailMask)">
+              <path d="M250 230 L262 234 L272 233 L297 278 L310 299 L335 318 L343 344 L348 364 L361 384 L373 407 L385 428 L391 450 L396 462 L404 470 L414 478 L425 481 L444 498 L462 514 L490 542 L519 571" stroke="#6E7787" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 7"></path>
+            </g>
+            <g id="mapVan" transform="translate(250,230)">
+              <circle r="26" class="van-glow"></circle>
+              <circle r="13" class="van-ring">
+                <animate attributeName="r" values="12;48" dur="1.9s" repeatCount="indefinite"></animate>
+                <animate attributeName="opacity" values="0.8;0" dur="1.9s" repeatCount="indefinite"></animate>
+              </circle>
+              <circle r="13" class="van-ring">
+                <animate attributeName="r" values="12;48" dur="1.9s" begin="0.95s" repeatCount="indefinite"></animate>
+                <animate attributeName="opacity" values="0.8;0" dur="1.9s" begin="0.95s" repeatCount="indefinite"></animate>
+              </circle>
+              <circle r="9" class="van-core"></circle>
+            </g>
+          </svg>
+          <div class="map-zone-label" data-i18n="mapZone">Dépôt · zone sûre</div>
+          <div class="map-vignette"></div>
+          <div class="map-call-toast">
+            <span class="toast-icon">
+              <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.08 5.18 2 2 0 0 1 4.06 3h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 10.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" fill="none" stroke="#FFB4AC" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"></path></svg>
+            </span>
+            <span class="toast-text">
+              <span class="toast-title" data-i18n="callT">Appel vocal → vous</span>
+              <span class="toast-sub" data-i18n="callD">décroché en 12 s</span>
+            </span>
+          </div>
+          <div class="map-burst"><span class="burst-dot"></span><span data-i18n="burst">MODE ALERTE · RAFALE 5 s</span></div>
+          <div class="map-attrib">© OpenStreetMap · © CARTO</div>
+        </div>
+        <div class="map-foot">
+          <span class="map-live"><span class="live-dot"></span><span data-i18n="mapLive">EN DIRECT</span></span>
+          <span class="map-mono" id="mapCoords">48.8672 N · 2.3418 E</span>
+          <span class="map-mono" id="mapSpeed">0 km/h</span>
+          <span class="map-ago" id="mapAgo">màj · 60 s</span>
+        </div>
+      </div>
+      <div class="demo-cta">
+        <button type="button" class="btn-ghost" data-goto="app">
+          <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"></rect><path d="M10.5 18.5h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
+          <span data-i18n="homeAppBtn">Voir l'app en action</span>
+          <span class="accent">→</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- event log ticker -->
+  <div class="ticker">
+    <div class="ticker-track">
+      <span>22:47:12 · status.parked · locked</span>
+      <span>22:51:04 · <span class="tick-alarm">alarm.movement_without_unlock</span> · <span data-i18n="demoVehicle">Fourgon 1</span></span>
+      <span>22:51:09 · call.voice → +33 7 52 06 31 88</span>
+      <span>22:51:11 · tracking.burst 5 s</span>
+      <span>22:53:40 · geofence.exit · dépôt</span>
+      <span>22:58:47 · status.recovered <span class="tick-ok">✓</span></span>
+      <span>GPS 48.8672 N · 2.3418 E · ±3 m</span>
+      <span>22:47:12 · status.parked · locked</span>
+      <span>22:51:04 · <span class="tick-alarm">alarm.movement_without_unlock</span> · <span data-i18n="demoVehicle">Fourgon 1</span></span>
+      <span>22:51:09 · call.voice → +33 7 52 06 31 88</span>
+      <span>22:51:11 · tracking.burst 5 s</span>
+      <span>22:53:40 · geofence.exit · dépôt</span>
+      <span>22:58:47 · status.recovered <span class="tick-ok">✓</span></span>
+      <span>GPS 48.8672 N · 2.3418 E · ±3 m</span>
+    </div>
+  </div>
+
+  <!-- stats band -->
+  <section class="stats">
+    <div class="stats-grid">
+      <div class="stat" data-reveal="0">
+        <div class="stat-num" data-count="31000" data-pre="" data-suf=" €" data-sep=" " data-i18n="statBand.0.n">31 000 €</div>
+        <div class="stat-label" data-i18n="statBand.0.l">la valeur du fourgon que le boîtier protège</div>
+      </div>
+      <div class="stat" data-reveal="90">
+        <div class="stat-num" data-count="30" data-pre="&lt; " data-suf=" s" data-sep="" data-i18n="statBand.1.n">&lt; 30 s</div>
+        <div class="stat-label" data-i18n="statBand.1.l">entre le vol et votre appel vocal</div>
+      </div>
+      <div class="stat" data-reveal="180">
+        <div class="stat-num" data-count="5" data-pre="" data-suf=" s" data-sep="" data-i18n="statBand.2.n">5 s</div>
+        <div class="stat-label" data-i18n="statBand.2.l">entre deux positions en mode alerte</div>
+      </div>
+      <div class="stat" data-reveal="270">
+        <div class="stat-num" data-count="180" data-pre="" data-suf="×" data-sep="" data-i18n="statBand.3.n">180×</div>
+        <div class="stat-label" data-i18n="statBand.3.l">plus rapide qu'un AirTag pendant une poursuite</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- pillars -->
+  <section class="pillars">
+    <div class="section-head" data-reveal="0">
+      <h2 class="section-title" data-i18n="howTitle">Trois couches entre le voleur et votre camion.</h2>
+      <button type="button" class="link-more" data-goto="how"><span data-i18n="more">En savoir plus</span> →</button>
+    </div>
+    <div class="pillar-grid">
+      <div class="pillar" data-reveal="0">
+        <div class="pillar-num" data-i18n="steps.0.n">01</div>
+        <h3 class="pillar-title" data-i18n="steps.0.t">Pose cachée, câblée</h3>
+        <p class="pillar-text" data-i18n="steps.0.d">Pas de prise OBD, pas de balise visible. Le boîtier est câblé au véhicule lors de la pose — introuvable sans démontage, impossible à débrancher discrètement.</p>
+      </div>
+      <div class="pillar" data-reveal="100">
+        <div class="pillar-num" data-i18n="steps.1.n">02</div>
+        <h3 class="pillar-title" data-i18n="steps.1.t">Alarme immédiate</h3>
+        <p class="pillar-text" data-i18n="steps.1.d">Mouvement sans déverrouillage ? Câble sectionné ? Vous recevez un appel vocal et une alerte Telegram en moins de 30 secondes.</p>
+      </div>
+      <div class="pillar" data-reveal="200">
+        <div class="pillar-num" data-i18n="steps.2.n">03</div>
+        <h3 class="pillar-title" data-i18n="steps.2.t">Poursuite seconde par seconde</h3>
+        <p class="pillar-text" data-i18n="steps.2.d">En alerte, la position se rafraîchit toutes les 5 à 10 secondes. Vous suivez le fourgon en direct, jusqu'à la récupération.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA band -->
+  <section class="cta-band">
+    <div class="cta-inner">
+      <div class="cta-copy" data-reveal="0">
+        <h2 class="cta-title" data-i18n="ctTitle">Parlons de vos véhicules.</h2>
+        <p class="cta-sub" data-i18n="ctSub">Réponse le jour même. Dites-nous combien de véhicules, on s'occupe du reste.</p>
+      </div>
+      <div class="cta-actions" data-reveal="120">
+        <a class="btn-primary" href="https://t.me/vanguard_xin_bot/vanguard" target="_blank" rel="noopener"><span data-i18n="ctaPrimary">Ouvrir dans Telegram</span><span>↗</span></a>
+        <button type="button" class="link-arrow" data-goto="contact"><span data-i18n="nav.4">Contact</span> →</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ══════════ VIEW: HOW IT WORKS ══════════ -->
+<main data-view="how">
+  <section class="how-wrap">
+    <div class="page-head">
+      <div class="eyebrow" data-i18n="nav.1">Fonctionnement</div>
+      <h1 class="page-title" data-i18n="probTitle">Un fourgon disparaît en 90 secondes.</h1>
+      <p class="lead" data-i18n="probLead">Le voleur démarre et part avec tout : le camion et l'outillage. La police retrouve rarement. Et les traceurs grand public mettent un quart d'heure à réagir — quand ils n'alertent pas le voleur eux-mêmes.</p>
+      <p class="note" data-i18n="probNote">Chiffres relevés auprès d'artisans du BTP en Île-de-France, 2026.</p>
+    </div>
+
+    <!-- step 1: hidden install -->
+    <div class="step-row">
+      <div data-reveal="0">
+        <div class="step-num" data-i18n="steps.0.n">01</div>
+        <h3 class="step-title" data-i18n="steps.0.t">Pose cachée, câblée</h3>
+        <p class="step-text" data-i18n="steps.0.d">Pas de prise OBD, pas de balise visible. Le boîtier est câblé au véhicule lors de la pose — introuvable sans démontage, impossible à débrancher discrètement.</p>
+      </div>
+      <div class="diagram-card" data-reveal="120">
+        <div class="diagram-head"><span data-i18n="d1lab">SCHÉMA DE POSE</span><span class="obd-pill">OBD</span></div>
+        <div class="diagram-body diagram-install">
+          <svg viewBox="0 0 360 172" aria-hidden="true">
+            <path d="M24 158 H336" class="ln"></path>
+            <path d="M310 138 V62 Q310 54 302 54 H128 Q119 54 113 60 L84 86 Q80 90 72 91 L60 93 Q52 94.5 52 102 V138 Z" class="van-body"></path>
+            <path d="M124 62 L98 86 H126 Q128 86 128 84 V64 Q128 62 126 62 Z" class="van-win"></path>
+            <path d="M186 60 V136 M248 60 V136" class="ln thin"></path>
+            <circle cx="96" cy="143" r="15" class="wheel"></circle>
+            <circle cx="96" cy="143" r="5" class="hub"></circle>
+            <circle cx="262" cy="143" r="15" class="wheel"></circle>
+            <circle cx="262" cy="143" r="5" class="hub"></circle>
+            <rect x="62" y="112" width="16" height="11" rx="2" class="hub"></rect>
+            <path d="M78 117 C120 130 170 130 205 121 S 236 106 240 104" class="wire"></path>
+            <circle cx="243" cy="103" r="4.5" class="unit"></circle>
+            <circle cx="243" cy="103" r="4.5" class="unit-pulse"></circle>
+            <path d="M247 96 L305 45" class="wire thin"></path>
+            <g transform="translate(318,30) rotate(-14)">
+              <rect x="-30" y="-4.5" width="15" height="9" rx="1.5" class="sat-wing"></rect>
+              <path d="M-25 -4.5 v9 M-20 -4.5 v9" class="sat-line"></path>
+              <rect x="15" y="-4.5" width="15" height="9" rx="1.5" class="sat-wing"></rect>
+              <path d="M20 -4.5 v9 M25 -4.5 v9" class="sat-line"></path>
+              <path d="M-15 0 H-9 M9 0 H15" class="sat-arm"></path>
+              <rect x="-9" y="-7" width="18" height="14" rx="2.5" class="sat-body"></rect>
+              <circle cx="0" cy="0" r="2.2" class="unit"></circle>
+            </g>
+            <text x="318" y="13" text-anchor="middle" class="sat-label">GPS</text>
+          </svg>
+          <div class="scan-x"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- step 2: instant alarm -->
+    <div class="step-row">
+      <div class="diagram-card" data-reveal="120">
+        <div class="diagram-head"><span data-i18n="d2lab">SÉQUENCE D'ALERTE</span><span class="head-right red"><span class="mini-dot red"></span>&lt; 30 s</span></div>
+        <div class="diagram-body diagram-seq">
+          <div class="seq-row seq-a">
+            <span class="seq-icon"><span class="seq-dot"></span></span>
+            <span class="seq-label" data-i18n="seq1t">Mouvement détecté</span>
+            <span class="seq-time">22:51:04</span>
+          </div>
+          <div class="seq-row seq-b">
+            <span class="seq-icon"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 3 3 10.5l5.5 2L10.5 19l3-4 5 3.5L22 3Z" class="tg-plane"></path></svg></span>
+            <span class="seq-label" data-i18n="seq2t">Alerte Telegram envoyée</span>
+            <span class="seq-time">22:51:07</span>
+          </div>
+          <div class="seq-row seq-c">
+            <span class="seq-icon-wave">
+              <span class="wave-ring"></span>
+              <span class="seq-icon wiggle"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.08 5.18 2 2 0 0 1 4.06 3h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 10.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" class="ph-icon"></path></svg></span>
+            </span>
+            <span class="seq-label strong" data-i18n="seq3t">Appel vocal — vous décrochez</span>
+            <span class="seq-time accent">22:51:16</span>
+          </div>
+        </div>
+      </div>
+      <div data-reveal="0">
+        <div class="step-num" data-i18n="steps.1.n">02</div>
+        <h3 class="step-title" data-i18n="steps.1.t">Alarme immédiate</h3>
+        <p class="step-text" data-i18n="steps.1.d">Mouvement sans déverrouillage ? Câble sectionné ? Vous recevez un appel vocal et une alerte Telegram en moins de 30 secondes.</p>
+      </div>
+    </div>
+
+    <!-- step 3: pursuit -->
+    <div class="step-row">
+      <div data-reveal="0">
+        <div class="step-num" data-i18n="steps.2.n">03</div>
+        <h3 class="step-title" data-i18n="steps.2.t">Poursuite seconde par seconde</h3>
+        <p class="step-text" data-i18n="steps.2.d">En alerte, la position se rafraîchit toutes les 5 à 10 secondes. Vous suivez le fourgon en direct, jusqu'à la récupération.</p>
+      </div>
+      <div class="diagram-card" data-reveal="120">
+        <div class="diagram-head"><span data-i18n="d3lab">POURSUITE · POSITIONS</span><span class="head-right accent"><span class="mini-dot accent"></span>5 s</span></div>
+        <div class="diagram-body diagram-curve">
+          <svg viewBox="0 0 360 168" aria-hidden="true">
+            <path d="M28 138 C82 130 98 74 158 70 C212 66 224 116 272 110 C306 106 322 70 336 42" class="curve-base"></path>
+            <!-- Trait dessiné en SMIL (même horloge que animateMotion) : la vue
+                 étant display:none au chargement, une animation CSS repartirait
+                 de zéro à l'ouverture et se désynchroniserait du point mobile. -->
+            <path d="M28 138 C82 130 98 74 158 70 C212 66 224 116 272 110 C306 106 322 70 336 42" pathLength="100" class="curve-draw">
+              <animate attributeName="stroke-dashoffset" values="100;0" dur="7s" repeatCount="indefinite"></animate>
+            </path>
+            <circle cx="28" cy="138" r="4" class="curve-pt"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.01;0.03;0.96;1" dur="7s" repeatCount="indefinite"></animate></circle>
+            <circle cx="74" cy="116" r="4" class="curve-pt"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.13;0.15;0.96;1" dur="7s" repeatCount="indefinite"></animate></circle>
+            <circle cx="114" cy="85" r="4" class="curve-pt"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.27;0.29;0.96;1" dur="7s" repeatCount="indefinite"></animate></circle>
+            <circle cx="158" cy="70" r="4" class="curve-pt"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.40;0.42;0.96;1" dur="7s" repeatCount="indefinite"></animate></circle>
+            <circle cx="217" cy="91" r="4" class="curve-pt"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.57;0.59;0.96;1" dur="7s" repeatCount="indefinite"></animate></circle>
+            <circle cx="272" cy="110" r="4" class="curve-pt"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.73;0.75;0.96;1" dur="7s" repeatCount="indefinite"></animate></circle>
+            <circle cx="314" cy="81" r="4" class="curve-pt"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.87;0.89;0.96;1" dur="7s" repeatCount="indefinite"></animate></circle>
+            <g>
+              <circle r="9" class="curve-ring"><animate attributeName="r" values="8;18" dur="1.6s" repeatCount="indefinite"></animate><animate attributeName="opacity" values="0.6;0" dur="1.6s" repeatCount="indefinite"></animate></circle>
+              <circle r="6" class="curve-head"></circle>
+              <animateMotion dur="7s" repeatCount="indefinite" path="M28 138 C82 130 98 74 158 70 C212 66 224 116 272 110 C306 106 322 70 336 42"></animateMotion>
+            </g>
+            <text x="28" y="158" class="curve-t0">22:51:11</text>
+            <text x="336" y="28" text-anchor="end" class="curve-t1">+35 s</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- precision -->
+  <section class="prec">
+    <div class="prec-head" data-reveal="0">
+      <div class="prec-copy">
+        <div class="eyebrow" data-i18n="precEyebrow">La différence</div>
+        <h2 class="prec-title" data-i18n="precTitle">Les autres montrent où il était. VanGuard montre où il est.</h2>
+      </div>
+      <div class="prec-big">
+        <div class="prec-num"><span data-count="180" data-pre="" data-suf="×" data-sep="">180×</span></div>
+        <div class="prec-num-label" data-i18n="precBigL">plus rapide qu'un AirTag en mode alerte</div>
+      </div>
+    </div>
+    <div class="comp-list">
+      <div class="comp-row is-hero" data-reveal="0">
+        <div class="comp-id">
+          <div class="comp-name" data-i18n="comp.0.name">VanGuard</div>
+          <div class="comp-note" data-i18n="comp.0.note">en mode alerte, boîtier câblé caché</div>
+        </div>
+        <div class="comp-bar"><div class="comp-fill" data-bar="7%" style="width:7%"></div></div>
+        <div class="comp-freq-wrap"><span class="comp-dot"></span><span class="comp-freq" data-i18n="comp.0.freq">5–10 s</span></div>
+      </div>
+      <div class="comp-row" data-reveal="80">
+        <div class="comp-id">
+          <div class="comp-name" data-i18n="comp.1.name">Quartix</div>
+          <div class="comp-note" data-i18n="comp.1.note">gestion de flotte, pas antivol</div>
+        </div>
+        <div class="comp-bar"><div class="comp-fill" data-bar="26%" style="width:26%"></div></div>
+        <div class="comp-freq-wrap"><span class="comp-dot"></span><span class="comp-freq" data-i18n="comp.1.freq">1 min</span></div>
+      </div>
+      <div class="comp-row" data-reveal="160">
+        <div class="comp-id">
+          <div class="comp-name" data-i18n="comp.2.name">Invoxia</div>
+          <div class="comp-note" data-i18n="comp.2.note">batterie à recharger, pas de temps réel</div>
+        </div>
+        <div class="comp-bar"><div class="comp-fill" data-bar="76%" style="width:76%"></div></div>
+        <div class="comp-freq-wrap"><span class="comp-dot"></span><span class="comp-freq" data-i18n="comp.2.freq">5–15 min</span></div>
+      </div>
+      <div class="comp-row" data-reveal="240">
+        <div class="comp-id">
+          <div class="comp-name" data-i18n="comp.3.name">AirTag</div>
+          <div class="comp-note" data-i18n="comp.3.note">signale sa présence au voleur</div>
+        </div>
+        <div class="comp-bar"><div class="comp-fill" data-bar="92%" style="width:92%"></div></div>
+        <div class="comp-freq-wrap"><span class="comp-dot"></span><span class="comp-freq" data-i18n="comp.3.freq">5–15 min</span></div>
+      </div>
+    </div>
+    <p class="prec-foot" data-i18n="precFoot">Fréquences de mise à jour publiées par les constructeurs. En mode alerte, VanGuard rafraîchit 30 à 180 fois plus vite.</p>
+  </section>
+</main>
+
+<!-- ══════════ VIEW: APP ══════════ -->
+<main data-view="app">
+  <section class="app-wrap">
+    <div class="app-grid">
+      <div>
+        <div class="eyebrow" data-i18n="demoEyebrow">L'application</div>
+        <h1 class="page-title" data-i18n="demoTitle">Tout se passe dans Telegram.</h1>
+        <p class="lead app-lead" data-i18n="demoSub">Rien à installer : l'app s'ouvre directement dans Telegram, en français ou en roumain. À droite : verrouillage, alerte, poursuite en direct.</p>
+        <div class="feat-list">
+          <div class="feat" data-reveal="0">
+            <span class="feat-num">01</span>
+            <div>
+              <div class="feat-title" data-i18n="feats.0.t">Verrouillage en 1,2 s</div>
+              <div class="feat-text" data-i18n="feats.0.d">Maintenez pour verrouiller ou déverrouiller. Personne ne bouge le camion sans vous.</div>
+            </div>
+          </div>
+          <div class="feat" data-reveal="70">
+            <span class="feat-num">02</span>
+            <div>
+              <div class="feat-title" data-i18n="feats.1.t">Cycle d'alerte en 3 états</div>
+              <div class="feat-text" data-i18n="feats.1.d">Fausse alerte, vol confirmé, véhicule retrouvé — vous décidez d'un geste.</div>
+            </div>
+          </div>
+          <div class="feat" data-reveal="140">
+            <span class="feat-num">03</span>
+            <div>
+              <div class="feat-title" data-i18n="feats.2.t">Vue de récupération</div>
+              <div class="feat-text" data-i18n="feats.2.d">Un lien direct vers la position en temps réel, à partager si besoin.</div>
+            </div>
+          </div>
+          <div class="feat" data-reveal="210">
+            <span class="feat-num">04</span>
+            <div>
+              <div class="feat-title" data-i18n="feats.3.t">Accès par personne</div>
+              <div class="feat-text" data-i18n="feats.3.d">Chauffeurs en lecture seule, associés avec contrôle : vous choisissez qui voit quoi.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- phone mockup -->
+      <div class="phone-col" data-reveal="150">
+        <div class="phone">
+          <div class="phone-screen">
+            <div class="ph-status">
+              <span>22:51</span>
+              <span class="ph-status-icons">
+                <svg width="14" height="10" viewBox="0 0 16 11" aria-hidden="true"><path d="M1 10h2V7H1zM4.7 10h2V5h-2zM8.4 10h2V3h-2zM12.1 10h2V1h-2z" class="ph-fill"></path></svg>
+                <svg width="20" height="10" viewBox="0 0 24 12" aria-hidden="true"><rect x="0.5" y="0.5" width="19" height="11" rx="3" class="ph-batt-case"></rect><rect x="2" y="2" width="13" height="8" rx="1.6" class="ph-fill"></rect><path d="M21.5 4.5v3" class="ph-batt-tip"></path></svg>
+              </span>
+            </div>
+            <div class="ph-tghead">
+              <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 8 12l6.5 7" fill="none" stroke="#3390EC" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              <span class="ph-tgname">
+                <span class="ph-tgtitle">VanGuard</span>
+                <span class="ph-tgsub" data-i18n="appLive">en direct</span>
+              </span>
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" class="ph-dots"></circle><circle cx="12" cy="12" r="1.8" class="ph-dots"></circle><circle cx="19" cy="12" r="1.8" class="ph-dots"></circle></svg>
+            </div>
+            <div class="ph-map">
+              <div class="ph-tiles"><img src="https://basemaps.cartocdn.com/rastertiles/light_all/15/16598/11269.png?key=cb1_3quy_1_4d1ed0742ea0971846502e6f" alt=""><img src="https://basemaps.cartocdn.com/rastertiles/light_all/15/16599/11269.png?key=cb1_3quy_1_4d1ed0742ea0971846502e6f" alt=""><img src="https://basemaps.cartocdn.com/rastertiles/light_all/15/16598/11270.png?key=cb1_3quy_1_4d1ed0742ea0971846502e6f" alt=""><img src="https://basemaps.cartocdn.com/rastertiles/light_all/15/16599/11270.png?key=cb1_3quy_1_4d1ed0742ea0971846502e6f" alt=""><img src="https://basemaps.cartocdn.com/rastertiles/light_all/15/16598/11271.png?key=cb1_3quy_1_4d1ed0742ea0971846502e6f" alt=""><img src="https://basemaps.cartocdn.com/rastertiles/light_all/15/16599/11271.png?key=cb1_3quy_1_4d1ed0742ea0971846502e6f" alt=""><img src="https://basemaps.cartocdn.com/rastertiles/light_all/15/16598/11272.png?key=cb1_3quy_1_4d1ed0742ea0971846502e6f" alt=""><img src="https://basemaps.cartocdn.com/rastertiles/light_all/15/16599/11272.png?key=cb1_3quy_1_4d1ed0742ea0971846502e6f" alt=""><img src="https://basemaps.cartocdn.com/rastertiles/light_all/15/16598/11273.png?key=cb1_3quy_1_4d1ed0742ea0971846502e6f" alt=""><img src="https://basemaps.cartocdn.com/rastertiles/light_all/15/16599/11273.png?key=cb1_3quy_1_4d1ed0742ea0971846502e6f" alt=""></div>
+              <svg class="ph-overlay" viewBox="0 0 324 595" aria-hidden="true">
+                <g class="ph-zone">
+                  <circle cx="264" cy="209" r="62" fill="rgba(73,214,203,.09)" stroke="rgba(0,137,143,.6)" stroke-width="1.5" stroke-dasharray="6 7"></circle>
+                </g>
+                <defs>
+                  <mask id="vgPhoneTrailMask">
+                    <path d="M264 209 L274 200 L285 190 L282 215 L281 240 L279 266 L277 292 L275 312 L273 332 L271 352 L273 375 L251 386 L229 397 L230 427 L232 455" pathLength="100" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="100" stroke-dashoffset="100">
+                      <animate attributeName="stroke-dashoffset" values="100;100;0;0" keyTimes="0;0.375;0.75;1" dur="16s" repeatCount="indefinite"></animate>
+                    </path>
+                  </mask>
+                </defs>
+                <g mask="url(#vgPhoneTrailMask)">
+                  <path d="M264 209 L274 200 L285 190 L282 215 L281 240 L279 266 L277 292 L275 312 L273 332 L271 352 L273 375 L251 386 L229 397 L230 427 L232 455" fill="none" stroke="#6E7787" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 7">
+                    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.37;0.39;0.97;1" dur="16s" repeatCount="indefinite"></animate>
+                  </path>
+                </g>
+                <g>
+                  <circle r="10" fill="none" stroke="rgba(27,75,143,.6)" stroke-width="1.5">
+                    <animate attributeName="r" values="10;24" dur="1.8s" repeatCount="indefinite"></animate>
+                    <animate attributeName="opacity" values="0.8;0" dur="1.8s" repeatCount="indefinite"></animate>
+                  </circle>
+                  <circle r="7" fill="#FFFFFF" stroke="#1B4B8F" stroke-width="3.5"></circle>
+                  <animateMotion dur="16s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.375;0.75;1" path="M264 209 L274 200 L285 190 L282 215 L281 240 L279 266 L277 292 L275 312 L273 332 L271 352 L273 375 L251 386 L229 397 L230 427 L232 455"></animateMotion>
+                </g>
+              </svg>
+
+              <div class="ph-live-card">
+                <div class="ph-card-inner">
+                  <span class="ph-live-icon"><span class="ph-live-dot"></span></span>
+                  <span class="ph-card-text">
+                    <span class="ph-card-title" data-i18n="appOnline">En ligne</span>
+                    <span class="ph-card-sub">4/5 · 12.6 V · 3 s</span>
+                  </span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4" class="ph-refresh"></path></svg>
+                </div>
+              </div>
+              <div class="ph-alarm-card">
+                <div class="ph-alarm-inner">
+                  <span class="ph-alarm-icon"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 21.5 20H2.5Z M12 10v4.5 M12 17.4v.4" fill="none" stroke="#4D3B00" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path></svg></span>
+                  <span class="ph-card-text">
+                    <span class="ph-alarm-title"><span data-i18n="toastTitle">MOUVEMENT SANS DÉVERROUILLAGE</span> · TR-04</span>
+                    <span class="ph-alarm-sub" data-i18n="d2cap">Fourgon 1 · dépôt de Montreuil</span>
+                  </span>
+                  <span class="ph-alarm-dot"></span>
+                </div>
+              </div>
+              <div class="ph-chip">
+                <div class="ph-chip-inner">
+                  <span class="ph-chip-badge">TR</span>
+                  <span class="ph-card-text">
+                    <span class="ph-chip-title" data-i18n="demoVehicle">Fourgon 1</span>
+                    <span class="ph-chip-sub" data-i18n="appChipSub">TR-04 · Dépôt de Montreuil</span>
+                  </span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5 12 15.5 18 9.5" fill="none" stroke="#65758B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                </div>
+              </div>
+              <div class="ph-vignette"></div>
+              <div class="ph-gps">
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" class="ph-gps-icon"></circle><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8" class="ph-gps-rays"></path></svg>
+              </div>
+              <div class="ph-hold">
+                <div class="ph-hold-btn">
+                  <span class="ph-hold-fill"></span>
+                  <span class="ph-hold-label" data-i18n="appHold">Maintenir pour verrouiller</span>
+                  <span class="ph-hold-sub" data-i18n="demoVehicleTag">TR-04 · Fourgon 1</span>
+                </div>
+              </div>
+              <div class="ph-locked">
+                <div class="ph-locked-pill">
+                  <svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5" fill="none" stroke="#1E6B5C" stroke-width="2.2"></rect><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none" stroke="#1E6B5C" stroke-width="2.2" stroke-linecap="round"></path></svg>
+                  <span class="ph-locked-label" data-i18n="appLockedTag">TR-04 · Verrouillé</span>
+                  <span class="ph-locked-dot"></span>
+                </div>
+              </div>
+              <div class="ph-homebar"></div>
+              <div class="ph-attrib">© CARTO</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- video -->
+    <div class="video-sec" data-reveal="0">
+      <div class="eyebrow" data-i18n="videoEyebrow">Vidéo</div>
+      <h2 class="video-title" data-i18n="videoTitle">Deux minutes pour tout comprendre.</h2>
+      <p class="video-sub" data-i18n="videoSub">La pose, l'alerte et la poursuite — montrées en conditions réelles.</p>
+      <div class="video-frame">
+        <div class="video-box">
+          <video controls muted autoplay loop playsinline preload="metadata" poster="/media/app-demo-poster.jpg">
+            <source src="/media/app-demo.mp4" type="video/mp4">
+          </video>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Pricing uses the same hash routing, translations and themes as the homepage. -->
+<main data-view="pricing">
+  <section class="pricing-wrap" aria-labelledby="pricingTitle">
+    <header class="pricing-head">
+      <h1 class="page-title" id="pricingTitle" tabindex="-1" data-i18n="pricing.title">La protection, simplement.</h1>
+      <p class="pricing-intro" data-i18n="pricing.intro">Un boîtier GPS, la pose à votre adresse et les alertes dans Telegram. Testez VanGuard ou choisissez votre formule.</p>
+      <p class="pricing-scope" data-i18n="pricing.scope">Prix par véhicule · Installation incluse en Île-de-France</p>
+    </header>
+
+    <div class="pricing-plans">
+      <article class="price-plan price-plan-pilot" aria-labelledby="pilotTitle">
+        <div class="plan-heading"><h2 id="pilotTitle" data-i18n="pricing.pilot.title">Offre pilote</h2><span class="plan-badge" data-i18n="pricing.pilot.badge">En ce moment</span></div>
+        <p class="plan-description" data-i18n="pricing.pilot.description">Service offert jusqu'au 31 décembre 2026.</p>
+        <p class="plan-price"><span class="plan-amount plan-amount-label" data-i18n="pricing.pilot.price">Matériel seul</span></p>
+        <p class="plan-upfront" data-i18n="pricing.pilot.upfront">Coût réel du matériel, confirmé avant la pose.</p>
+        <a class="plan-cta" href="https://t.me/xxd_ars" target="_blank" rel="noopener" data-i18n="pricing.pilot.cta">Participer au test</a>
+        <dl class="plan-breakdown">
+          <div><dt data-i18n="pricing.installation">Installation à votre adresse</dt><dd data-i18n="pricing.pilot.installation">Offerte</dd></div>
+          <div><dt data-i18n="pricing.pilot.serviceLabel">Service jusqu'au 31/12/2026</dt><dd data-i18n="pricing.pilot.service">Offert</dd></div>
+          <div><dt data-i18n="pricing.pilot.refundLabel">Frais de matériel</dt><dd data-i18n="pricing.pilot.refundable">Remboursables</dd></div>
+        </dl>
+        <ul class="plan-features" aria-label="Fonctions incluses" data-i18n-aria-label="pricing.planFeaturesLabel">
+          <li><span class="feature-check" aria-hidden="true">✓</span><span data-i18n="pricing.planFeatures.0">Installation à votre adresse incluse</span></li>
+          <li><span class="feature-check" aria-hidden="true">✓</span><span data-i18n="pricing.planFeatures.1">Suivi GPS et mesure de la vitesse</span></li>
+          <li><span class="feature-check" aria-hidden="true">✓</span><span data-i18n="pricing.planFeatures.2">Détection de mouvement par accéléromètre</span></li>
+          <li><span class="feature-check" aria-hidden="true">✓</span><span data-i18n="pricing.planFeatures.3">Détection du contact¹</span></li>
+          <li><span class="feature-check" aria-hidden="true">✓</span><span data-i18n="pricing.planFeatures.4">Détection du remorquage¹</span></li>
+          <li><span class="feature-check" aria-hidden="true">✓</span><span data-i18n="pricing.planFeatures.5">Verrouillage / déverrouillage dans Telegram</span></li>
+          <li><span class="feature-check" aria-hidden="true">✓</span><span data-i18n="pricing.planFeatures.6">Alertes Telegram et appels vocaux</span></li>
+          <li><span class="feature-check" aria-hidden="true">✓</span><span data-i18n="pricing.planFeatures.7">Alerte en cas de coupure d'alimentation</span></li>
+        </ul>
+        <p class="plan-saving" data-i18n="pricing.pilot.terms">Si vous arrêtez, nous récupérons le boîtier et remboursons les frais de matériel.</p>
+      </article>
+
+      <article class="price-plan" aria-labelledby="monthlyTitle">
+        <div class="plan-heading"><h2 id="monthlyTitle" data-i18n="pricing.monthly.title">Mensuel</h2></div>
+        <p class="plan-description" data-i18n="pricing.monthly.description">Le service payé mois par mois.</p>
+        <p class="plan-price"><span class="plan-amount" data-i18n="pricing.monthly.price">9,90 €</span><span class="plan-period" data-i18n="pricing.monthly.period">/ mois</span></p>
+        <p class="plan-upfront" data-i18n="pricing.monthly.upfront">+ 79 € pour le boîtier, une seule fois.</p>
+        <a class="plan-cta plan-cta-secondary" href="https://t.me/xxd_ars" target="_blank" rel="noopener" data-i18n="pricing.contact">Nous contacter</a>
+        <dl class="plan-breakdown">
+          <div><dt data-i18n="pricing.installation">Installation à votre adresse</dt><dd data-i18n="pricing.included">Incluse</dd></div>
+          <div><dt data-i18n="pricing.monthly.totalLabel">Total sur les 12 premiers mois</dt><dd data-i18n="pricing.monthly.total">197,80 €</dd></div>
+          <div><dt data-i18n="pricing.renewalLabel">À partir de la 2e année</dt><dd data-i18n="pricing.monthly.renewal">9,90 €/mois</dd></div>
+        </dl>
+        <ul class="plan-features" aria-label="Fonctions incluses" data-i18n-aria-label="pricing.planFeaturesLabel">
+          <li><span class="feature-check" aria-hidden="true">✓</span><span data-i18n="pricing.planFeatures.0">Installation à votre adresse incluse</span></li>
+          <li><span class="feature-check" aria-hidden="true">✓</span><span data-i18n="pricing.planFeatures.1">Suivi GPS et mesure de la vitesse</span></li>
+          <li><span class="feature-check" aria-hidden="true">✓</span><span data-i18n="pricing.planFeatures.2">Détection de mouvement par accéléromètre</span></li>
+          <li><span class="feature-check" aria-hidden="true">✓</span><span data-i18n="pricing.planFeatures.3">Détection du contact¹</span></li>
+          <li><span class="feature-check" aria-hidden="true">✓</span><span data-i18n="pricing.planFeatures.4">Détection du remorquage¹</span></li>
+          <li><span class="feature-check" aria-hidden="true">✓</span><span data-i18n="pricing.planFeatures.5">Verrouillage / déverrouillage dans Telegram</span></li>
+          <li><span class="feature-check" aria-hidden="true">✓</span><span data-i18n="pricing.planFeatures.6">Alertes Telegram et appels vocaux</span></li>
+          <li><span class="feature-check" aria-hidden="true">✓</span><span data-i18n="pricing.planFeatures.7">Alerte en cas de coupure d'alimentation</span></li>
+        </ul>
+      </article>
+
+      <article class="price-plan price-plan-annual" aria-labelledby="annualTitle">
+        <div class="plan-heading"><h2 id="annualTitle" data-i18n="pricing.annual.title">Annuel</h2><span class="plan-badge" data-i18n="pricing.annual.badge">Boîtier inclus</span></div>
+        <p class="plan-description" data-i18n="pricing.annual.description">Une année de protection, réglée en une fois.</p>
+        <p class="plan-price"><span class="plan-amount" data-i18n="pricing.annual.price">179 €</span><span class="plan-period" data-i18n="pricing.annual.period">la première année</span></p>
+        <p class="plan-upfront" data-i18n="pricing.annual.upfront">Puis 108 €/an. Soit 9 €/mois, payés à l'année.</p>
+        <a class="plan-cta" href="https://t.me/xxd_ars" target="_blank" rel="noopener" data-i18n="pricing.contact">Nous contacter</a>
+        <dl class="plan-breakdown">
+          <div><dt data-i18n="pricing.annual.hardwareLabel">Boîtier et installation</dt><dd data-i18n="pricing.includedPlural">Inclus</dd></div>
+          <div><dt data-i18n="pricing.annual.serviceLabel">12 mois de service</dt><dd data-i18n="pricing.includedPlural">Inclus</dd></div>
+          <div><dt data-i18n="pricing.renewalLabel">À partir de la 2e année</dt><dd data-i18n="pricing.annual.renewal">108 €/an</dd></div>
+        </dl>
+        <ul class="plan-features" aria-label="Fonctions incluses" data-i18n-aria-label="pricing.planFeaturesLabel">
+          <li><span class="feature-check" aria-hidden="true">✓</span><span data-i18n="pricing.planFeatures.0">Installation à votre adresse incluse</span></li>
+          <li><span class="feature-check" aria-hidden="true">✓</span><span data-i18n="pricing.planFeatures.1">Suivi GPS et mesure de la vitesse</span></li>
+          <li><span class="feature-check" aria-hidden="true">✓</span><span data-i18n="pricing.planFeatures.2">Détection de mouvement par accéléromètre</span></li>
+          <li><span class="feature-check" aria-hidden="true">✓</span><span data-i18n="pricing.planFeatures.3">Détection du contact¹</span></li>
+          <li><span class="feature-check" aria-hidden="true">✓</span><span data-i18n="pricing.planFeatures.4">Détection du remorquage¹</span></li>
+          <li><span class="feature-check" aria-hidden="true">✓</span><span data-i18n="pricing.planFeatures.5">Verrouillage / déverrouillage dans Telegram</span></li>
+          <li><span class="feature-check" aria-hidden="true">✓</span><span data-i18n="pricing.planFeatures.6">Alertes Telegram et appels vocaux</span></li>
+          <li><span class="feature-check" aria-hidden="true">✓</span><span data-i18n="pricing.planFeatures.7">Alerte en cas de coupure d'alimentation</span></li>
+        </ul>
+        <p class="plan-saving" data-i18n="pricing.annual.saving">18,80 € économisés la première année par rapport au paiement mensuel.</p>
+      </article>
+    </div>
+
+    <p class="pricing-contact-note" data-i18n="pricing.contactNote">Échangez avec nous sur Telegram pour organiser la pose.</p>
+    <p class="pricing-feature-note" data-i18n="pricing.featureNote">¹ Contact et remorquage : raccordement au contact du véhicule nécessaire, vérifié à la pose. Le verrouillage active la surveillance antivol.</p>
+
+    <section class="pricing-included" aria-labelledby="includedTitle">
+      <h2 id="includedTitle" data-i18n="pricing.includedTitle">La même protection dans chaque offre.</h2>
+      <ul class="pricing-features">
+        <li><span class="feature-check" aria-hidden="true">✓</span><div><h3 data-i18n="pricing.features.0.title">Un boîtier 4G européen</h3><p data-i18n="pricing.features.0.description">Teltonika, caché et relié à l'alimentation du véhicule.</p></div></li>
+        <li><span class="feature-check" aria-hidden="true">✓</span><div><h3 data-i18n="pricing.features.1.title">Le suivi et les alertes</h3><p data-i18n="pricing.features.1.description">Position du véhicule, mise sous surveillance et alertes de mouvement dans Telegram.</p></div></li>
+        <li><span class="feature-check" aria-hidden="true">✓</span><div><h3 data-i18n="pricing.features.2.title">La connexion mobile incluse</h3><p data-i18n="pricing.features.2.description">Aucune carte SIM à gérer. Base de positions hébergée en Allemagne.</p></div></li>
+        <li><span class="feature-check" aria-hidden="true">✓</span><div><h3 data-i18n="pricing.features.3.title">Un contact direct</h3><p data-i18n="pricing.features.3.description">Nous installons, configurons et vous accompagnons après la pose.</p></div></li>
+      </ul>
+    </section>
+
+  </section>
+</main>
+
+<!-- ══════════ VIEW: FAQ ══════════ -->
+<main data-view="faq">
+  <section class="faq-wrap">
+    <div class="eyebrow" data-i18n="faqEyebrow">FAQ</div>
+    <h1 class="page-title" data-i18n="faqTitle">Vous vous demandez sûrement…</h1>
+    <div class="faq-list">
+      <div class="faq-item" data-reveal="0">
+        <button type="button" class="faq-q" aria-expanded="false">
+          <span class="faq-num">01</span>
+          <span class="faq-question" data-i18n="faq.0.q">Et si le voleur cherche le boîtier ?</span>
+          <svg class="faq-chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+        </button>
+        <div class="faq-panel"><div class="faq-panel-inner"><p data-i18n="faq.0.a">Il est câblé et caché lors de la pose — pas de prise OBD, rien de visible. Et une coupure du câble déclenche elle-même une alerte immédiate.</p></div></div>
+      </div>
+      <div class="faq-item" data-reveal="50">
+        <button type="button" class="faq-q" aria-expanded="false">
+          <span class="faq-num">02</span>
+          <span class="faq-question" data-i18n="faq.1.q">Et si la batterie du camion est débranchée ?</span>
+          <svg class="faq-chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+        </button>
+        <div class="faq-panel"><div class="faq-panel-inner"><p data-i18n="faq.1.a">Le boîtier a une batterie de secours et l'alerte « coupure d'alimentation » part immédiatement.</p></div></div>
+      </div>
+      <div class="faq-item" data-reveal="100">
+        <button type="button" class="faq-q" aria-expanded="false">
+          <span class="faq-num">03</span>
+          <span class="faq-question" data-i18n="faq.2.q">Ça fonctionne où ?</span>
+          <svg class="faq-chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+        </button>
+        <div class="faq-panel"><div class="faq-panel-inner"><p data-i18n="faq.2.a">Partout en France. Le service est conçu pour l'Île-de-France et les trajets nationaux.</p></div></div>
+      </div>
+      <div class="faq-item" data-reveal="150">
+        <button type="button" class="faq-q" aria-expanded="false">
+          <span class="faq-num">04</span>
+          <span class="faq-question" data-i18n="faq.3.q">Qui voit la position de mon camion ?</span>
+          <svg class="faq-chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+        </button>
+        <div class="faq-panel"><div class="faq-panel-inner"><p data-i18n="faq.3.a">Vous, et uniquement les personnes à qui vous donnez accès. Données hébergées en UE, positions conservées 60 jours puis effacées.</p></div></div>
+      </div>
+      <div class="faq-item" data-reveal="200">
+        <button type="button" class="faq-q" aria-expanded="false">
+          <span class="faq-num">05</span>
+          <span class="faq-question" data-i18n="faq.4.q">Combien ça coûte ?</span>
+          <svg class="faq-chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+        </button>
+        <div class="faq-panel"><div class="faq-panel-inner"><p data-i18n="faq.4.a">79 € pour le boîtier, puis 9,90 €/mois. Ou 179 € la première année, boîtier inclus, puis 108 €/an. La pose à votre adresse en Île-de-France est incluse dans les deux offres.</p><p><a class="link-more" href="#pricing" data-goto="pricing" data-i18n="pricing.seePlans">Voir les tarifs</a></p></div></div>
+      </div>
+      <div class="faq-item" data-reveal="250">
+        <button type="button" class="faq-q" aria-expanded="false">
+          <span class="faq-num">06</span>
+          <span class="faq-question" data-i18n="faq.5.q">Qui installe ?</span>
+          <svg class="faq-chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+        </button>
+        <div class="faq-panel"><div class="faq-panel-inner"><p data-i18n="faq.5.a">Nous. La pose prend environ une heure, à votre dépôt ou sur chantier.</p></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ══════════ VIEW: CONTACT ══════════ -->
+<main data-view="contact">
+  <section class="contact-wrap">
+    <div>
+      <div class="eyebrow" data-i18n="ctEyebrow">Contact</div>
+      <h1 class="page-title" data-i18n="ctTitle">Parlons de vos véhicules.</h1>
+      <p class="lead contact-lead" data-i18n="ctSub">Réponse le jour même. Dites-nous combien de véhicules, on s'occupe du reste.</p>
+      <div class="ct-list">
+        <div class="ct-item"><span class="chip-dot"></span><span data-i18n="ctSmall.0">Hébergement des données en UE</span></div>
+        <div class="ct-item"><span class="chip-dot"></span><span data-i18n="ctSmall.1">Positions conservées 60 jours, puis effacées</span></div>
+        <div class="ct-item"><span class="chip-dot"></span><span data-i18n="ctSmall.2">Conducteur informé du traceur à la pose</span></div>
+      </div>
+    </div>
+    <div class="ct-cards">
+      <a class="ct-card ct-card-tg" data-reveal="0" href="https://t.me/vanguard_xin_bot/vanguard" target="_blank" rel="noopener">
+        <span class="ct-icon ct-icon-tg"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 3 3 10.5l5.5 2L10.5 19l3-4 5 3.5L22 3Z" fill="#FFFFFF"></path></svg></span>
+        <span class="ct-card-text">
+          <span class="ct-card-title" data-i18n="ctCard1T">Ouvrir VanGuard dans Telegram</span>
+          <span class="ct-card-sub" data-i18n="ctCard1D">Le plus rapide — l'app s'ouvre directement.</span>
+        </span>
+        <span class="ct-arrow">↗</span>
+      </a>
+      <a class="ct-card" data-reveal="90" href="https://t.me/xxd_ars" target="_blank" rel="noopener">
+        <span class="ct-icon"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5h15v10.5h-9L6 20v-4H4.5z" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linejoin="round"></path></svg></span>
+        <span class="ct-card-text">
+          <span class="ct-card-title dark"><span data-i18n="ctCard2T">Écrire au support</span> <span class="accent">@xxd_ars</span></span>
+          <span class="ct-card-sub muted" data-i18n="ctCard2D">Questions, devis, organisation de la pose.</span>
+        </span>
+        <span class="ct-arrow muted">↗</span>
+      </a>
+      <a class="ct-card" data-reveal="180" href="tel:+33752063188">
+        <span class="ct-icon"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.08 5.18 2 2 0 0 1 4.06 3h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 10.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" fill="none" stroke="var(--sec)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"></path></svg></span>
+        <span class="ct-card-text">
+          <span class="ct-card-title dark num">+33 7 52 06 31 88</span>
+          <span class="ct-card-sub muted" data-i18n="ctPhoneD">Appel ou SMS, 7 j/7.</span>
+        </span>
+        <span class="ct-arrow muted">↗</span>
+      </a>
+      <a class="ct-card" data-reveal="260" href="mailto:xuxindong99@gmail.com">
+        <span class="ct-icon"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5.5h17v13h-17z M4 6.5 12 12.5 20 6.5" fill="none" stroke="var(--sec)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"></path></svg></span>
+        <span class="ct-card-text">
+          <span class="ct-card-title dark email">xuxindong99@gmail.com</span>
+          <span class="ct-card-sub muted" data-i18n="ctMailD">Devis et documents par écrit.</span>
+        </span>
+        <span class="ct-arrow muted">↗</span>
+      </a>
+    </div>
+  </section>
+</main>
+
+<!-- ══════════ FOOTER ══════════ -->
+<footer class="site-foot">
+  <div class="foot-inner">
+    <div class="foot-brand">
+      <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4 19.6 5.4 V10.8 C19.6 15.7 16.4 19 12 21.6 C7.6 19 4.4 15.7 4.4 10.8 V5.4 Z" class="logo-shield"></path><circle cx="12" cy="11" r="2.4" class="logo-dot"></circle></svg>
+      <span class="foot-name">VanGuard</span>
+      <span class="foot-tag" data-i18n="footTag">Antivol GPS pour utilitaires</span>
+    </div>
+    <div class="foot-right">
+      <a class="foot-pricing" href="#pricing" data-goto="pricing" data-i18n="pricing.nav">Tarifs</a>
+      <span class="accent">vanguard-paris.fr</span>
+      <span data-i18n="footHost">Hébergé en UE</span>
+      <span data-i18n="footRights">© 2026 VanGuard</span>
+      <span data-i18n="mapCredit">Cartes © OpenStreetMap · © CARTO</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

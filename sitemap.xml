@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Les vues how/app/faq/contact sont routées par hash (#…) : ce ne sont pas
+     des URL distinctes pour un crawler. On ne déclare donc que l'URL
+     canonique de la page d'accueil. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://vanguard-paris.fr/</loc>
+    <lastmod>2026-07-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>
